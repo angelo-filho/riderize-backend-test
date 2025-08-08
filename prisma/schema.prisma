@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id       String @id @default(uuid())
+  name     String
+  email    String @unique
+  password String
+
+  ownedRides Ride[] @relation("OwnerToRides")
+
+  participations UserRide[]
+}
+
+model Ride {
+  id                    String   @id @default(uuid())
+  name                  String
+  startDate             DateTime @map("start_date")
+  startDateRegistration DateTime @map("start_date_registration")
+  endDateRegistration   DateTime @map("end_date_registration")
+  additionalInformation String?  @map("additional_information")
+  startPlace            String   @map("start_place")
+  participantsLimit     Int?     @map("participants_limit")
+
+  ownerId String @map("owner_id")
+
+  owner User @relation("OwnerToRides", fields: [ownerId], references: [id])
+
+  participants UserRide[]
+}
+
+model UserRide {
+  rideId           String   @map("ride_id")
+  userId           String   @map("user_id")
+  subscriptionDate DateTime @default(now()) @map("subscription_date")
+
+  user User @relation(fields: [userId], references: [id])
+  ride Ride @relation(fields: [rideId], references: [id])
+
+  @@id([rideId, userId])
+  @@unique([rideId, userId])
+  @@map("users_pedals")
+}
